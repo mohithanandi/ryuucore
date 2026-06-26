@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RYUU</title>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Dancing+Script:wght@400;600&family=Bebas+Neue&family=Cinzel:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --black: #0a0a0a;
+      --crimson: #8B0000;
+      --crimson-light: #b00000;
+      --gold: #C9A84C;
+      --gold-dim: #a8883a;
+      --offwhite: #F5F0E8;
+      --muted: #888880;
+      --surface: #111010;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--offwhite);
+      font-family: 'Cormorant Garamond', serif;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    /* GRAIN */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* CANVAS */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 3rem;
+      mix-blend-mode: normal;
+    }
+    nav .logo {
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.4em;
+      color: var(--gold);
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 2.5rem;
+    }
+    nav ul a {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    nav ul a:hover { color: var(--gold); }
+
+    /* HERO */
+    #hero {
+      position: relative;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      overflow: hidden;
+      z-index: 1;
+    }
+    #hero-bg {
+      position: absolute;
+      inset: 0;
+      background: url('images/hero-bg.jpg') center/cover no-repeat;
+      filter: brightness(0.15) saturate(0.3);
+      transform: scale(1.05);
+      transition: transform 0.1s linear;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+    }
+    #typewriter {
+      font-family: 'Italiana', serif;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      color: var(--offwhite);
+      letter-spacing: 0.02em;
+      min-height: 1.2em;
+    }
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 0.9em;
+      background: var(--gold);
+      vertical-align: middle;
+      margin-left: 4px;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .hero-scan {
+      margin-top: 3rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .scan-label {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.3em;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .qr-placeholder {
+      width: 140px;
+      height: 180px;
+      border: 1px solid var(--gold);
+      display: grid;
+      place-items: center;
+      opacity: 0.8;
+      background-image: url('images/qr-code.jpeg');
+      background-size: cover;
+      background-position: center;
+    }
+    .qr-placeholder span {
+      font-size: 0.55rem;
+      color: var(--muted);
+      text-align: center;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.1em;
+      background: rgba(10,10,10,0.7);
+      padding: 4px 8px;
+    }
+    .track-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* SCROLL REVEAL */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* SECTIONS */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 7rem 6vw;
+    }
+
+    .chapter-label {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.35em;
+      font-size: 0.75rem;
+      color: var(--crimson);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .chapter-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--crimson);
+      opacity: 0.3;
+    }
+
+    .roman-bg {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(8rem, 18vw, 16rem);
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(201,168,76,0.08);
+      position: absolute;
+      top: 2rem;
+      left: 4vw;
+      pointer-events: none;
+      line-height: 1;
+      user-select: none;
+    }
+
+    /* SECTION I — IDENTITY */
+    #identity .identity-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: center;
+      position: relative;
+    }
+    .identity-photo {
+      aspect-ratio: 3/4;
+      overflow: hidden;
+      position: relative;
+    }
+    .identity-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.99) brightness(0.99);
+      transition: filter 0.8s;
+    }
+    .identity-photo:hover img { filter: saturate(0.7) brightness(0.9); }
+    .identity-photo::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(201,168,76,0.2);
+      pointer-events: none;
+    }
+
+    .identity-text h2 {
+      font-family: 'Italiana', serif;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      margin-bottom: 1.5rem;
+      color: var(--offwhite);
+    }
+    .identity-text p {
+      font-size: 1.1rem;
+      line-height: 1.9;
+      color: #bbb;
+      font-style: italic;
+      margin-bottom: 2.5rem;
+    }
+    .identity-quote {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.15rem;
+      color: var(--gold);
+      margin-top: 2rem;
+      font-style: normal;
+    }
+
+    .trait-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-top: 2rem;
+    }
+    .trait-btn {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.2em;
+      font-size: 0.8rem;
+      padding: 0.75rem 0.5rem;
+      border: 1px solid rgba(201,168,76,0.3);
+      background: transparent;
+      color: var(--offwhite);
+      cursor: pointer;
+      transition: all 0.3s;
+      text-align: center;
+    }
+    .trait-btn:hover {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.05);
+      color: var(--gold);
+    }
+
+    /* OVERLAY - FIXED VISIBILITY */
+    #trait-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 4rem;
+      background: rgba(0,0,0,0.92);
+    }
+    #trait-overlay.active { display: flex; }
+    #trait-overlay .overlay-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.3;
+      filter: brightness(0.3) saturate(0.4) blur(4px);
+    }
+    #trait-overlay .overlay-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+    }
+    #trait-overlay .overlay-content {
+      position: relative;
+      z-index: 2;
+      max-width: 700px;
+      background: rgba(10,10,10,0.7);
+      padding: 3rem 4rem;
+      border: 1px solid rgba(201,168,76,0.15);
+      backdrop-filter: blur(2px);
+    }
+    #trait-overlay h2 {
+      font-family: 'Italiana', serif;
+      font-size: clamp(3rem, 7vw, 6rem);
+      color: var(--gold);
+      margin-bottom: 1.5rem;
+      text-shadow: 0 0 40px rgba(201,168,76,0.2);
+    }
+    #trait-overlay p {
+      font-size: 1.15rem;
+      line-height: 2;
+      color: #ddd;
+      font-style: italic;
+      margin-bottom: 2rem;
+    }
+    #trait-overlay .overlay-quote {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.3rem;
+      color: var(--gold);
+      text-shadow: 0 0 20px rgba(201,168,76,0.15);
+    }
+    #overlay-close {
+      position: absolute;
+      top: 2rem; right: 2.5rem;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.3em;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      z-index: 3;
+      background: none;
+      border: none;
+      transition: color 0.3s;
+    }
+    #overlay-close:hover { color: var(--offwhite); }
+
+    /* SECTION II — AESTHETIC */
+    .aesthetic-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1rem;
+      margin-top: 3rem;
+    }
+    .aesthetic-item {
+      aspect-ratio: 2/3;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    .aesthetic-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0) brightness(0.6);
+      transition: filter 0.6s, transform 0.6s;
+    }
+    .aesthetic-item:hover img {
+      filter: saturate(0.7) brightness(0.8);
+      transform: scale(1.04);
+    }
+    .aesthetic-item .ae-label {
+      position: absolute;
+      bottom: 1rem;
+      left: 0; right: 0;
+      text-align: center;
+      font-family: 'Italiana', serif;
+      font-size: 1.1rem;
+      color: var(--offwhite);
+      letter-spacing: 0.05em;
+      pointer-events: none;
+    }
+
+    /* SECTION III — SOUNDTRACK */
+    .vinyl-row {
+      display: flex;
+      gap: 3rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 3rem;
+    }
+    .vinyl-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      cursor: pointer;
+    }
+    .vinyl {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50%, #1a1a1a 28%, #2a2a2a 28%, #111 32%, #222 36%, #111 40%, #222 48%, #111 52%, #2a2a2a 60%, #0a0a0a 100%);
+      border: 2px solid #333;
+      animation: spin 6s linear infinite paused;
+      position: relative;
+      transition: animation-play-state 0.3s, border-color 0.3s;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+    }
+    .vinyl::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      opacity: 0.6;
+    }
+    .vinyl-item:hover .vinyl {
+      animation-play-state: running;
+      animation-duration: 1.5s;
+      border-color: var(--gold);
+    }
+    .vinyl-item.playing .vinyl {
+      animation-play-state: running;
+      animation-duration: 1.5s;
+      border-color: var(--gold);
+      box-shadow: 0 0 30px rgba(201,168,76,0.2);
+    }
+    @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    .vinyl-name {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.15em;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      transition: color 0.3s;
+    }
+    .vinyl-item.playing .vinyl-name {
+      color: var(--gold);
+    }
+
+    /* AUDIO PLAYER */
+    .audio-section {
+      margin-top: 4rem;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .audio-section h3 {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.3em;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    .track-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.2rem;
+      border: 1px solid rgba(255,255,255,0.05);
+      margin-bottom: 0.5rem;
+      transition: background 0.3s;
+      cursor: pointer;
+    }
+    .track-item:hover { background: rgba(255,255,255,0.02); }
+    .play-btn {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--gold);
+      background: none;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .play-btn:hover { background: rgba(201,168,76,0.15); }
+    .play-btn svg { fill: var(--gold); }
+    .track-info { flex: 1; }
+    .track-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      color: var(--offwhite);
+    }
+    .track-empty {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 2px;
+      background: rgba(255,255,255,0.08);
+      margin-top: 0.4rem;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--gold);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    /* SECTION IV — COURT */
+    #court { background: var(--surface); }
+
+    .court-quote-block {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+    .cq-line1 {
+      font-family: 'Italiana', serif;
+      font-size: clamp(2rem, 4.5vw, 3.5rem);
+      color: var(--offwhite);
+    }
+    .cq-line2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin: 1rem 0;
+    }
+    .cq-line3 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.3rem;
+      color: var(--gold);
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1rem;
+      margin-bottom: 4rem;
+    }
+    .slot-card {
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 1.5rem 1rem;
+      text-align: center;
+      background: rgba(255,255,255,0.01);
+      transition: border-color 0.3s;
+    }
+    .slot-card:hover { border-color: rgba(201,168,76,0.2); }
+    .slot-numeral {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      color: var(--crimson);
+      margin-bottom: 0.75rem;
+    }
+    .slot-name {
+      font-family: 'Italiana', serif;
+      font-size: 1.3rem;
+      color: var(--offwhite);
+      margin-bottom: 0.75rem;
+    }
+    .status-badge {
+      display: inline-block;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.2em;
+      font-size: 0.65rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0;
+      margin-bottom: 0.75rem;
+    }
+    .status-booked { background: rgba(139,0,0,0.4); color: #ff8080; border: 1px solid var(--crimson); }
+    .status-trial { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid var(--gold-dim); }
+    .status-watching { background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid rgba(255,255,255,0.1); }
+    .status-pending { background: rgba(255,255,255,0.02); color: #666; border: 1px solid #333; }
+    .status-open { background: transparent; color: #444; border: 1px dashed #333; }
+    .slot-note {
+      font-size: 0.8rem;
+      font-style: italic;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .waitlist-section h3 {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.35em;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .waitlist-item {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .wl-num {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      color: var(--crimson);
+      width: 1.5rem;
+    }
+    .wl-name {
+      flex: 1;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      color: var(--offwhite);
+    }
+    .wl-status {
+      font-size: 0.75rem;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    /* SECTION V — CEREMONY */
+    #ceremony { text-align: center; }
+    .ceremony-intro {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin-bottom: 4rem;
+    }
+
+    .certificate {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--surface);
+      padding: 3rem 3.5rem;
+      position: relative;
+      border: 1px solid var(--gold-dim);
+      box-shadow: 0 0 60px rgba(201,168,76,0.05), inset 0 0 40px rgba(0,0,0,0.4);
+    }
+    .cert-border-outer {
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(201,168,76,0.3);
+      pointer-events: none;
+    }
+    .cert-border-inner {
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(201,168,76,0.1);
+      pointer-events: none;
+    }
+
+    .cert-corner {
+      position: absolute;
+      font-size: 0.7rem;
+      color: var(--gold);
+      opacity: 0.5;
+    }
+    .cert-corner.tl { top: 18px; left: 18px; }
+    .cert-corner.tr { top: 18px; right: 18px; }
+    .cert-corner.bl { bottom: 18px; left: 18px; }
+    .cert-corner.br { bottom: 18px; right: 18px; }
+
+    .cert-ornament {
+      font-size: 0.7rem;
+      color: var(--gold);
+      opacity: 0.4;
+      letter-spacing: 0.5em;
+      margin: 0.75rem 0;
+    }
+    .cert-presented {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.4em;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .cert-to {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+    .cert-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(3rem, 8vw, 5rem);
+      color: var(--gold);
+      letter-spacing: 0.3em;
+      margin: 0.5rem 0;
+      text-shadow: 0 0 30px rgba(201,168,76,0.2);
+    }
+    .cert-body {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      font-style: italic;
+      color: var(--muted);
+      line-height: 1.8;
+      margin: 1.5rem 0;
+      max-width: 420px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .cert-seals {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      margin: 2rem 0;
+    }
+    .wax-seal {
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+    }
+    .seal-crimson {
+      background: radial-gradient(circle, #6a0000 40%, #3a0000);
+      border: 2px solid var(--crimson);
+      box-shadow: 0 0 15px rgba(139,0,0,0.4);
+    }
+    .seal-gold {
+      background: radial-gradient(circle, #8a6a20 40%, #4a3a10);
+      border: 2px solid var(--gold-dim);
+      box-shadow: 0 0 15px rgba(201,168,76,0.3);
+    }
+    .seal-text {
+      font-family: 'Cinzel', serif;
+      font-size: 0.45rem;
+      letter-spacing: 0.15em;
+      color: var(--offwhite);
+      text-align: center;
+      line-height: 1.4;
+    }
+    .cert-sig {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.4rem;
+      color: var(--gold);
+      margin-top: 0.5rem;
+    }
+    .cert-date {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+    }
+
+    .download-btn {
+      display: inline-block;
+      margin-top: 3rem;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.3em;
+      font-size: 0.85rem;
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      padding: 0.9rem 2.5rem;
+      background: none;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .download-btn:hover {
+      background: rgba(201,168,76,0.08);
+    }
+
+    /* ADMIN GEAR */
+    #admin-gear {
+      position: fixed;
+      bottom: 2rem; right: 2rem;
+      z-index: 200;
+      width: 40px; height: 40px;
+      background: rgba(20,20,20,0.9);
+      border: 1px solid #333;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: #444;
+      font-size: 1rem;
+      transition: all 0.3s;
+    }
+    #admin-gear:hover { color: var(--gold); border-color: var(--gold-dim); }
+
+    /* ADMIN MODAL */
+    #admin-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(0,0,0,0.85);
+      justify-content: center;
+      align-items: center;
+    }
+    #admin-modal.active { display: flex; }
+    .admin-box {
+      background: var(--surface);
+      border: 1px solid #333;
+      padding: 2.5rem;
+      width: min(600px, 90vw);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .admin-box h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      margin-bottom: 1.5rem;
+    }
+    .admin-group { margin-bottom: 2rem; }
+    .admin-group h3 {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.25em;
+      font-size: 0.75rem;
+      color: var(--crimson);
+      margin-bottom: 1rem;
+    }
+    .admin-input {
+      width: 100%;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid #333;
+      color: var(--offwhite);
+      padding: 0.6rem 0.8rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+    }
+    .admin-input:focus { outline: none; border-color: var(--gold-dim); }
+    .admin-select {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid #333;
+      color: var(--offwhite);
+      padding: 0.4rem 0.6rem;
+      font-size: 0.8rem;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.1em;
+      margin-left: 0.5rem;
+    }
+    .admin-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+    .admin-btn {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.2em;
+      font-size: 0.75rem;
+      padding: 0.5rem 1.2rem;
+      background: none;
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      cursor: pointer;
+      margin-right: 0.5rem;
+      transition: all 0.3s;
+    }
+    .admin-btn:hover { background: rgba(201,168,76,0.08); }
+    .admin-btn.danger { border-color: var(--crimson); color: #ff7070; }
+    .admin-btn.danger:hover { background: rgba(139,0,0,0.15); }
+    .admin-close {
+      position: absolute;
+      top: 1rem; right: 1.5rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    /* LOGIN */
+    #login-box {
+      text-align: center;
+    }
+    #login-box p {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    #pw-input {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid #333;
+      border-bottom: 1px solid var(--gold-dim);
+      color: var(--offwhite);
+      padding: 0.7rem 1rem;
+      font-size: 1rem;
+      text-align: center;
+      letter-spacing: 0.3em;
+      width: 220px;
+      margin-bottom: 1rem;
+    }
+    #pw-input:focus { outline: none; }
+    #pw-error {
+      color: var(--crimson);
+      font-size: 0.8rem;
+      font-style: italic;
+      min-height: 1rem;
+    }
+
+    /* DIVIDER */
+    .ornament-divider {
+      text-align: center;
+      font-size: 0.8rem;
+      color: rgba(201,168,76,0.2);
+      letter-spacing: 0.8em;
+      margin: 3rem 0;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      #identity .identity-inner { grid-template-columns: 1fr; }
+      .aesthetic-grid { grid-template-columns: repeat(3, 1fr); }
+      .slots-grid { grid-template-columns: repeat(2, 1fr); }
+      nav ul { display: none; }
+    }
+    @media (max-width: 600px) {
+      section { padding: 5rem 5vw; }
+      .aesthetic-grid { grid-template-columns: repeat(2, 1fr); }
+      .slots-grid { grid-template-columns: 1fr; }
+      .cert-seals { gap: 1.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; }
+      .vinyl { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">RYUU</div>
+  <ul>
+    <li><a href="#identity">I</a></li>
+    <li><a href="#aesthetic">II</a></li>
+    <li><a href="#soundtrack">III</a></li>
+    <li><a href="#court">IV</a></li>
+    <li><a href="#ceremony">V</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div id="hero-bg"></div>
+  <div class="hero-content">
+    <div id="typewriter"><span class="cursor"></span></div>
+    <div class="hero-scan">
+      <div class="scan-label">SCAN TO FEEL IT</div>
+      <div class="qr-placeholder">
+        <span>YOUR<br>SPOTIFY<br>QR</span>
+      </div>
+      <div class="track-label">Five - Oh - Five. </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION I — IDENTITY -->
+<section id="identity">
+  <div class="roman-bg">I</div>
+  <div class="chapter-label">I — IDENTITY</div>
+  <div class="identity-inner reveal">
+    <div class="identity-photo">
+      <img src="images/identity-photo.jpeg" alt="Ryuu"/>
+    </div>
+    <div class="identity-text">
+      <h2>I'm only a concept, I don't exist irl.</h2>
+      <p>Nonchalant until she isn't. <br/> The kind of presence you don't notice until it's gone, and then you can't stop noticing it. <br/> 
+         You'll spend time wondering which version of her is real, until you realize they all are.</p>
+      <div class="trait-grid">
+        <button class="trait-btn" onclick="openTrait('Fashion')">FASHION</button>
+        <button class="trait-btn" onclick="openTrait('Poetry')">POETRY</button>
+        <button class="trait-btn" onclick="openTrait('Night Outs')">NIGHT Outs</button>
+        <button class="trait-btn" onclick="openTrait('Dancing')">DANCING</button>
+        <button class="trait-btn" onclick="openTrait('Worship')">WORSHIP</button>
+        <button class="trait-btn" onclick="openTrait('Books')">BOOKS</button>
+      </div>
+      <div class="identity-quote">"i contain multitudes. and i'm not sorry about any of them."</div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAIT OVERLAY -->
+<div id="trait-overlay">
+  <div class="overlay-bg" id="overlay-bg-img"></div>
+  <button id="overlay-close" onclick="closeTrait()">ESC — CLOSE</button>
+  <div class="overlay-content">
+    <h2 id="overlay-title"></h2>
+    <p id="overlay-body"></p>
+    <div class="overlay-quote" id="overlay-quote"></div>
+  </div>
+</div>
+
+<!-- SECTION II — AESTHETIC -->
+<section id="aesthetic">
+  <div class="roman-bg">II</div>
+  <div class="chapter-label">II — THE WORLD SHE LIVES IN</div>
+  <div class="reveal">
+    <div class="aesthetic-grid">
+      <div class="aesthetic-item">
+        <img src="images/one.jpeg" alt="dolls"/>
+        <div class="ae-label">dolls</div>
+      </div>
+      <div class="aesthetic-item">
+        <img src="images/two.jpeg" alt="chic"/>
+        <div class="ae-label">chic</div>
+      </div>
+      <div class="aesthetic-item">
+        <img src="images/three.jpeg" alt="divine"/>
+        <div class="ae-label">divine</div>
+      </div>
+      <div class="aesthetic-item">
+        <img src="images/four.jpeg" alt="flower"/>
+        <div class="ae-label">flower</div>
+      </div>
+      <div class="aesthetic-item">
+        <img src="images/five.jpeg" alt="glam"/>
+        <div class="ae-label">glam</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION III — SOUNDTRACK -->
+<section id="soundtrack">
+  <div class="roman-bg">III</div>
+  <div class="chapter-label">III — THE SOUNDTRACK</div>
+  <div class="reveal">
+    <div class="vinyl-row">
+      <div class="vinyl-item" data-track="0">
+        <div class="vinyl"></div>
+        <div class="vinyl-name">ARCTIC MONKEYS</div>
+      </div>
+      <div class="vinyl-item" data-track="1">
+        <div class="vinyl"></div>
+        <div class="vinyl-name">THE WEEKND</div>
+      </div>
+      <div class="vinyl-item" data-track="2">
+        <div class="vinyl"></div>
+        <div class="vinyl-name">CHASE ATLANTIC</div>
+      </div>
+      <div class="vinyl-item" data-track="3">
+        <div class="vinyl"></div>
+        <div class="vinyl-name">THE NEIGHBOURHOOD</div>
+      </div>
+      <div class="vinyl-item" data-track="4">
+        <div class="vinyl"></div>
+        <div class="vinyl-name">CIG AFTER SEX</div>
+      </div>
+    </div>
+
+    <div class="audio-section">
+      <h3>— HER SELECTIONS —</h3>
+      <div id="audio-tracks">
+        <!-- rendered by JS -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION IV — THE COURT -->
+<section id="court">
+  <div class="roman-bg">IV</div>
+  <div class="chapter-label">IV — CURRENTLY ENTERTAINING</div>
+
+  <div class="court-quote-block reveal">
+    <div class="cq-line1" id="cq1">"i'm entertaining five bitches rn."</div>
+    <div class="cq-line2" id="cq2">my attention is a privilege, not a right.</div>
+    <div class="cq-line3" id="cq3">"study the board carefully — you don't want to miss your window."</div>
+  </div>
+
+  <div class="slots-grid reveal" id="slots-grid">
+    <!-- rendered by JS -->
+  </div>
+
+  <div class="ornament-divider">◆ ◇ ◆</div>
+
+  <div class="waitlist-section reveal">
+    <h3>— WAITLIST —</h3>
+    <div id="waitlist-list">
+      <!-- rendered by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- SECTION V — THE CEREMONY -->
+<section id="ceremony">
+  <div class="roman-bg">V</div>
+  <div class="chapter-label">V — THE CEREMONY</div>
+  <p class="ceremony-intro reveal">"you made it this far. that already says something about you."</p>
+
+  <div class="certificate reveal" id="certificate">
+    <div class="cert-border-outer"></div>
+    <div class="cert-border-inner"></div>
+    <span class="cert-corner tl">✦</span>
+    <span class="cert-corner tr">✦</span>
+    <span class="cert-corner bl">✦</span>
+    <span class="cert-corner br">✦</span>
+
+    <div class="cert-ornament">◆ ◇ ◆ ◇ ◆ ◇ ◆</div>
+    <div class="cert-presented">THIS CERTIFICATE IS PRESENTED TO</div>
+    <div class="cert-to">the one who stayed until the end</div>
+    <div class="cert-title">RYUU</div>
+    <div class="cert-ornament">◆ ◇ ◆ ◇ ◆ ◇ ◆</div>
+    <div class="cert-body">
+      In recognition of your presence, your patience, and your particular frequency —
+      you have been acknowledged. This is not given lightly.
+      The court notes your arrival.
+    </div>
+
+    <div class="cert-seals">
+      <div class="wax-seal seal-crimson">
+        <div class="seal-text">RYUU<br>✦</div>
+      </div>
+      <div class="wax-seal seal-gold">
+        <div class="seal-text">ATTENTION<br>GRANTED</div>
+      </div>
+    </div>
+
+    <div class="cert-sig">Ryuu</div>
+    <div class="cert-date" id="cert-date"></div>
+    <div class="cert-ornament">◆ ◇ ◆ ◇ ◆ ◇ ◆</div>
+  </div>
+
+  <div style="text-align:center">
+    <button class="download-btn" onclick="downloadCert()">↓ DOWNLOAD YOUR CERTIFICATE</button>
+  </div>
+</section>
+
+<!-- ADMIN GEAR -->
+<div id="admin-gear" onclick="openAdmin()">⚙</div>
+
+<!-- ADMIN MODAL -->
+<div id="admin-modal">
+  <div class="admin-box" style="position:relative">
+    <button class="admin-close" onclick="closeAdmin()">✕</button>
+
+    <!-- LOGIN -->
+    <div id="login-box">
+      <h2 style="font-family:'Cinzel',serif;letter-spacing:.3em;font-size:1rem;color:var(--gold);margin-bottom:1.5rem;">THE PANEL</h2>
+      <p>enter the password to proceed</p>
+      <br/>
+      <input type="password" id="pw-input" placeholder="· · · · · · ·" onkeydown="if(event.key==='Enter')checkPw()"/>
+      <br/>
+      <button class="admin-btn" onclick="checkPw()">ENTER</button>
+      <div id="pw-error"></div>
+    </div>
+
+    <!-- PANEL CONTENT (hidden until login) -->
+    <div id="panel-content" style="display:none">
+      <h2>THE PANEL</h2>
+
+      <div class="admin-group">
+        <h3>COURT QUOTES</h3>
+        <input class="admin-input" id="admin-cq1" placeholder="Line 1 (Italiana large)"/>
+        <input class="admin-input" id="admin-cq2" placeholder="Line 2 (italic muted)"/>
+        <input class="admin-input" id="admin-cq3" placeholder="Line 3 (gold script)"/>
+        <button class="admin-btn" onclick="saveQuotes()">SAVE QUOTES</button>
+      </div>
+
+      <div class="admin-group">
+        <h3>SLOT CARDS</h3>
+        <div id="admin-slots-list"></div>
+        <button class="admin-btn" onclick="addSlot()">+ ADD SLOT</button>
+      </div>
+
+      <div class="admin-group">
+        <h3>WAITLIST</h3>
+        <div id="admin-wl-list"></div>
+        <button class="admin-btn" onclick="addWL()">+ ADD ENTRY</button>
+      </div>
+
+      <div class="admin-group">
+        <h3>TRACK NAMES</h3>
+        <input class="admin-input" id="admin-t1" placeholder="Track 1 name"/>
+        <input class="admin-input" id="admin-t2" placeholder="Track 2 name"/>
+        <input class="admin-input" id="admin-t3" placeholder="Track 3 name"/>
+        <button class="admin-btn" onclick="saveTracks()">SAVE TRACKS</button>
+      </div>
+
+      <div class="admin-group">
+        <h3>CHANGE PASSWORD</h3>
+        <input class="admin-input" id="admin-new-pw" type="password" placeholder="new password"/>
+        <button class="admin-btn" onclick="changePw()">UPDATE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- jsPDF for certificate download -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+// ============================================================
+// STATE (loaded from localStorage with defaults)
+// ============================================================
+const DEFAULT = {
+  password: 'ryuu505',
+  cq1: "i'm entertaining five bitches rn.",
+  cq2: "my attention is your privilege, not a right.",
+  cq3: '"study the board carefully — you don\'t want to miss your window."',
+  slots: [
+    { numeral:'I',   name:'——', status:'booked',   note:'fully committed' },
+    { numeral:'II',  name:'——', status:'trial',    note:'still being assessed' },
+    { numeral:'III', name:'——', status:'watching', note:'promising, but patient' },
+    { numeral:'IV',  name:'——', status:'pending',  note:'decision incoming' },
+    { numeral:'V',   name:'——', status:'open',     note:'the court awaits' }
+  ],
+  waitlist: [
+    { name:'——', status:'queue' },
+    { name:'——', status:'queue' },
+    { name:'——', status:'queue' }
+  ],
+  tracks: ['Maneater', 'Superstar', 'Billie Jean']
+};
+
+function loadState(){
+  try {
+    return JSON.parse(localStorage.getItem('ryuu_state')) || DEFAULT;
+  } catch(e){ return DEFAULT; }
+}
+function saveState(s){ localStorage.setItem('ryuu_state', JSON.stringify(s)); }
+
+let S = loadState();
+
+// ============================================================
+// PARTICLES
+// ============================================================
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+function spawnParticle(){
+  return {
+    x: Math.random() * canvas.width,
+    y: canvas.height + 10,
+    size: Math.random() * 2 + 0.5,
+    speed: Math.random() * 0.5 + 0.2,
+    opacity: Math.random() * 0.5 + 0.1,
+    drift: (Math.random() - 0.5) * 0.3
+  };
+}
+
+for(let i=0;i<80;i++){
+  const p = spawnParticle();
+  p.y = Math.random() * canvas.height;
+  particles.push(p);
+}
+
+function animateParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(201,168,76,${p.opacity})`;
+    ctx.fill();
+    p.y -= p.speed;
+    p.x += p.drift;
+    if(p.y < -10){ Object.assign(p, spawnParticle()); }
+  });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// ============================================================
+// TYPEWRITER
+// ============================================================
+const phrase = "i'm going back to 505";
+const tw = document.getElementById('typewriter');
+let ti = 0;
+
+function type(){
+  if(ti <= phrase.length){
+    tw.innerHTML = phrase.slice(0,ti) + '<span class="cursor"></span>';
+    ti++;
+    setTimeout(type, 80 + Math.random()*40);
+  }
+}
+setTimeout(type, 800);
+
+// ============================================================
+// PARALLAX HERO
+// ============================================================
+const heroBg = document.getElementById('hero-bg');
+window.addEventListener('scroll', ()=>{
+  const y = window.scrollY;
+  heroBg.style.transform = `scale(1.05) translateY(${y * 0.15}px)`;
+});
+
+// ============================================================
+// SCROLL REVEAL
+// ============================================================
+const revealEls = document.querySelectorAll('.reveal');
+const ro = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+revealEls.forEach(el=>ro.observe(el));
+
+// ============================================================
+// TRAIT DATA
+// ============================================================
+const TRAITS = {
+  'Fashion': {
+    body: "Not a hobby — a language. The way she dresses is the way she speaks before she opens her mouth. Every silhouette a sentence. Every texture, a tone. She doesn't follow trends; she studies them like ancient scripts and decides what to keep.",
+    quote: '"clothes are armor. i choose mine accordingly."',
+    img: 'images/one.jpeg'
+  },
+  'Poetry': {
+    body: "She doesn't write poetry. She dismantles language until something true falls out. The good stuff lives between the lines — in the white space, the em-dash, the sentence that ends without finishing.",
+    quote: '"i wrote you into a poem and then deleted it. that says more than the poem did."',
+    img: 'images/four.jpeg'
+  },
+  'Night Outs': {
+    body: "The city looks better after midnight. Less performance, more truth. She does her best thinking at 2AM with windows down and no destination set. The playlist is always perfect. The silence between songs, even more so.",
+    quote: '"the best conversations happen when you have nowhere to be."',
+    img: 'images/two.jpeg'
+  },
+  'Dancing': {
+    body: "The body knows things the mind hasn't caught up to yet. She dances like no one is watching — not because she's shy, but because she genuinely doesn't need an audience. This one is just for her.",
+    quote: '"but darling, you need music not a partner." ',
+    img: 'images/three.jpeg'
+  },
+  'Worship': {
+    body: "Not arrogance — devotion. She tends to herself the way you'd tend to something sacred. Slow mornings. Long mirrors. The ritual of becoming. She decided at some point that she was worth the effort, and she hasn't revisited that decision since.",
+    quote: '"i am a highkey priority"',
+    img: 'images/three.jpeg'
+  },
+  'Books': {
+    body: " You don't read to escape reality; you read to expand it. Every story lends you another life, another way of thinking, another language for feelings you hadn't named yet. The books you love become shelves inside you, places you return to long after you've closed the cover.",
+    quote: '"IGNITE - i grieve nothing i take everything."',
+    img: 'images/four.jpeg'
+  }
+};
+
+function openTrait(name){
+  const t = TRAITS[name];
+  document.getElementById('overlay-title').textContent = name;
+  document.getElementById('overlay-body').textContent = t.body;
+  document.getElementById('overlay-quote').textContent = t.quote;
+  document.getElementById('overlay-bg-img').style.backgroundImage = `url('${t.img}')`;
+  document.getElementById('trait-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeTrait(){
+  document.getElementById('trait-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeTrait(); });
+
+// ============================================================
+// AUDIO SYSTEM - 5 VINYL TRACKS + 3 PLAYLIST TRACKS
+// ============================================================
+const VINYL_AUDIO = [new Audio(), new Audio(), new Audio(), new Audio(), new Audio()];
+const PLAYLIST_AUDIO = [new Audio(), new Audio(), new Audio()];
+let activeVinyl = -1;
+let activePlaylist = -1;
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function renderQuotes(){
+  document.getElementById('cq1').textContent = S.cq1;
+  document.getElementById('cq2').textContent = S.cq2;
+  document.getElementById('cq3').textContent = S.cq3;
+}
+
+function statusClass(s){
+  const m = { booked:'status-booked', 'on trial':'status-trial', trial:'status-trial', watching:'status-watching', pending:'status-pending', open:'status-open' };
+  return m[s] || 'status-pending';
+}
+
+function renderSlots(){
+  const el = document.getElementById('slots-grid');
+  el.innerHTML = S.slots.map(s=>`
+    <div class="slot-card">
+      <div class="slot-numeral">${s.numeral}</div>
+      <div class="slot-name">${s.name}</div>
+      <span class="status-badge ${statusClass(s.status)}">${s.status.toUpperCase()}</span>
+      <div class="slot-note">${s.note}</div>
+    </div>
+  `).join('');
+}
+
+function renderWaitlist(){
+  const el = document.getElementById('waitlist-list');
+  el.innerHTML = S.waitlist.map((w,i)=>`
+    <div class="waitlist-item">
+      <div class="wl-num">${i+1}</div>
+      <div class="wl-name">${w.name}</div>
+      <div class="wl-status">${w.status}</div>
+    </div>
+  `).join('');
+}
+
+function renderTracks(){
+  const el = document.getElementById('audio-tracks');
+  el.innerHTML = S.tracks.map((t,i)=>`
+    <div class="track-item" id="track-item-${i}">
+      <button class="play-btn" id="play-btn-${i}" onclick="togglePlaylistTrack(${i})" title="Play">
+        <svg width="12" height="14" viewBox="0 0 12 14"><polygon points="0,0 12,7 0,14"/></svg>
+      </button>
+      <div class="track-info">
+        <div class="track-title">${t}</div>
+        <div class="track-empty">audio/track${i+1}.mp3</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-playlist-${i}"></div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// PLAYLIST CONTROLS
+// ============================================================
+function togglePlaylistTrack(i){
+  if(activePlaylist === i){
+    PLAYLIST_AUDIO[i].pause();
+    activePlaylist = -1;
+  } else {
+    if(activePlaylist >= 0) {
+      PLAYLIST_AUDIO[activePlaylist].pause();
+    }
+    // Stop any playing vinyl
+    if(activeVinyl >= 0) {
+      VINYL_AUDIO[activeVinyl].pause();
+      activeVinyl = -1;
+      document.querySelectorAll('.vinyl-item.playing').forEach(el => el.classList.remove('playing'));
+    }
+    const src = `audio/track${i+1}.mp3`;
+    PLAYLIST_AUDIO[i].src = src;
+    PLAYLIST_AUDIO[i].load();
+    PLAYLIST_AUDIO[i].play().catch(e => console.log('Playback error:', e));
+    activePlaylist = i;
+  }
+  updatePlaylistButtons();
+}
+
+function updatePlaylistButtons(){
+  document.querySelectorAll('.play-btn').forEach((btn, idx) => {
+    btn.innerHTML = idx === activePlaylist
+      ? '<svg width="10" height="14" viewBox="0 0 10 14"><rect x="0" y="0" width="3" height="14"/><rect x="7" y="0" width="3" height="14"/></svg>'
+      : '<svg width="12" height="14" viewBox="0 0 12 14"><polygon points="0,0 12,7 0,14"/></svg>';
+  });
+}
+
+// Setup playlist audio event listeners
+PLAYLIST_AUDIO.forEach((a, idx) => {
+  a.ontimeupdate = () => {
+    const pf = document.getElementById(`progress-playlist-${idx}`);
+    if(pf && a.duration) pf.style.width = (a.currentTime/a.duration*100)+'%';
+  };
+  a.onended = () => {
+    if(activePlaylist === idx) {
+      activePlaylist = -1;
+      updatePlaylistButtons();
+    }
+  };
+});
+
+// ============================================================
+// VINYL CONTROLS - 5 Tracks
+// ============================================================
+document.querySelectorAll('.vinyl-item').forEach((item) => {
+  const trackIndex = parseInt(item.dataset.track);
+  
+  // Setup vinyl audio
+  VINYL_AUDIO[trackIndex].ontimeupdate = () => {
+    // Update progress if needed
+  };
+  VINYL_AUDIO[trackIndex].onended = () => {
+    if(activeVinyl === trackIndex) {
+      activeVinyl = -1;
+      item.classList.remove('playing');
+    }
+  };
+  
+  item.addEventListener('mouseenter', function() {
+    // Stop any playing playlist track
+    if(activePlaylist >= 0) {
+      PLAYLIST_AUDIO[activePlaylist].pause();
+      activePlaylist = -1;
+      updatePlaylistButtons();
+    }
+    
+    if(activeVinyl !== trackIndex) {
+      if(activeVinyl >= 0) {
+        VINYL_AUDIO[activeVinyl].pause();
+        document.querySelectorAll('.vinyl-item.playing').forEach(el => el.classList.remove('playing'));
+      }
+      const src = `audio/disc${trackIndex+1}.mp3`;
+      VINYL_AUDIO[trackIndex].src = src;
+      VINYL_AUDIO[trackIndex].load();
+      VINYL_AUDIO[trackIndex].play().catch(e => console.log('Playback error:', e));
+      activeVinyl = trackIndex;
+      document.querySelectorAll('.vinyl-item.playing').forEach(el => el.classList.remove('playing'));
+      this.classList.add('playing');
+    }
+  });
+  
+  item.addEventListener('mouseleave', function() {
+    if(activeVinyl === trackIndex) {
+      VINYL_AUDIO[trackIndex].pause();
+      activeVinyl = -1;
+      this.classList.remove('playing');
+    }
+  });
+  
+  item.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if(activeVinyl === trackIndex) {
+      VINYL_AUDIO[trackIndex].pause();
+      activeVinyl = -1;
+      this.classList.remove('playing');
+    } else {
+      if(activePlaylist >= 0) {
+        PLAYLIST_AUDIO[activePlaylist].pause();
+        activePlaylist = -1;
+        updatePlaylistButtons();
+      }
+      if(activeVinyl >= 0) {
+        VINYL_AUDIO[activeVinyl].pause();
+        document.querySelectorAll('.vinyl-item.playing').forEach(el => el.classList.remove('playing'));
+      }
+      const src = `audio/disc${trackIndex+1}.mp3`;
+      VINYL_AUDIO[trackIndex].src = src;
+      VINYL_AUDIO[trackIndex].load();
+      VINYL_AUDIO[trackIndex].play().catch(e => console.log('Playback error:', e));
+      activeVinyl = trackIndex;
+      this.classList.add('playing');
+    }
+  });
+});
+
+// ============================================================
+// CERTIFICATE DATE
+// ============================================================
+const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const now = new Date();
+document.getElementById('cert-date').textContent =
+  `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+
+// ============================================================
+// DOWNLOAD CERTIFICATE
+// ============================================================
+async function downloadCert(){
+  const cert = document.getElementById('certificate');
+  const { jsPDF } = window.jspdf;
+  const canvas2 = await html2canvas(cert, { scale: 2, backgroundColor: '#111010' });
+  const img = canvas2.toDataURL('image/png');
+  const pdf = new jsPDF({ orientation:'portrait', unit:'px', format:[canvas2.width/2, canvas2.height/2] });
+  pdf.addImage(img, 'PNG', 0, 0, canvas2.width/2, canvas2.height/2);
+  pdf.save('ryuu-certificate.pdf');
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+let adminUnlocked = false;
+
+function openAdmin(){
+  document.getElementById('admin-modal').classList.add('active');
+  if(adminUnlocked) populatePanel();
+}
+function closeAdmin(){
+  document.getElementById('admin-modal').classList.remove('active');
+}
+document.getElementById('admin-modal').addEventListener('click', e=>{
+  if(e.target === document.getElementById('admin-modal')) closeAdmin();
+});
+
+function checkPw(){
+  const val = document.getElementById('pw-input').value;
+  if(val === S.password){
+    adminUnlocked = true;
+    document.getElementById('login-box').style.display = 'none';
+    document.getElementById('panel-content').style.display = 'block';
+    populatePanel();
+  } else {
+    document.getElementById('pw-error').textContent = 'incorrect. try again.';
+    document.getElementById('pw-input').value = '';
+  }
+}
+
+function populatePanel(){
+  document.getElementById('admin-cq1').value = S.cq1;
+  document.getElementById('admin-cq2').value = S.cq2;
+  document.getElementById('admin-cq3').value = S.cq3;
+
+  const sl = document.getElementById('admin-slots-list');
+  sl.innerHTML = S.slots.map((s,i)=>`
+    <div class="admin-row">
+      <input class="admin-input" style="flex:0.5" value="${s.numeral}" onchange="S.slots[${i}].numeral=this.value" placeholder="Num"/>
+      <input class="admin-input" style="flex:1" value="${s.name}" onchange="S.slots[${i}].name=this.value" placeholder="Name"/>
+      <select class="admin-select" onchange="S.slots[${i}].status=this.value">
+        ${['booked','trial','watching','pending','open'].map(v=>`<option value="${v}"${s.status===v?' selected':''}>${v}</option>`).join('')}
+      </select>
+      <input class="admin-input" style="flex:1" value="${s.note}" onchange="S.slots[${i}].note=this.value" placeholder="Note"/>
+      <button class="admin-btn danger" onclick="removeSlot(${i})">✕</button>
+    </div>
+  `).join('');
+  const saveSlotsBtn = document.createElement('button');
+  saveSlotsBtn.className = 'admin-btn';
+  saveSlotsBtn.textContent = 'SAVE SLOTS';
+  saveSlotsBtn.onclick = saveSlots;
+  sl.appendChild(saveSlotsBtn);
+
+  const wl = document.getElementById('admin-wl-list');
+  wl.innerHTML = S.waitlist.map((w,i)=>`
+    <div class="admin-row">
+      <input class="admin-input" style="flex:1" value="${w.name}" onchange="S.waitlist[${i}].name=this.value" placeholder="Name"/>
+      <input class="admin-input" style="flex:1" value="${w.status}" onchange="S.waitlist[${i}].status=this.value" placeholder="Status"/>
+      <button class="admin-btn danger" onclick="removeWL(${i})">✕</button>
+    </div>
+  `).join('');
+  const saveWLBtn = document.createElement('button');
+  saveWLBtn.className = 'admin-btn';
+  saveWLBtn.textContent = 'SAVE WAITLIST';
+  saveWLBtn.onclick = saveWaitlist;
+  wl.appendChild(saveWLBtn);
+
+  document.getElementById('admin-t1').value = S.tracks[0];
+  document.getElementById('admin-t2').value = S.tracks[1];
+  document.getElementById('admin-t3').value = S.tracks[2];
+}
+
+function saveQuotes(){
+  S.cq1 = document.getElementById('admin-cq1').value;
+  S.cq2 = document.getElementById('admin-cq2').value;
+  S.cq3 = document.getElementById('admin-cq3').value;
+  saveState(S); renderQuotes();
+}
+function saveSlots(){ saveState(S); renderSlots(); populatePanel(); }
+function removeSlot(i){ S.slots.splice(i,1); saveState(S); renderSlots(); populatePanel(); }
+function addSlot(){
+  S.slots.push({ numeral:'VI', name:'——', status:'open', note:'' });
+  saveState(S); renderSlots(); populatePanel();
+}
+function saveWaitlist(){ saveState(S); renderWaitlist(); populatePanel(); }
+function removeWL(i){ S.waitlist.splice(i,1); saveState(S); renderWaitlist(); populatePanel(); }
+function addWL(){
+  S.waitlist.push({ name:'——', status:'queue' });
+  saveState(S); renderWaitlist(); populatePanel();
+}
+function saveTracks(){
+  S.tracks[0] = document.getElementById('admin-t1').value;
+  S.tracks[1] = document.getElementById('admin-t2').value;
+  S.tracks[2] = document.getElementById('admin-t3').value;
+  saveState(S); renderTracks();
+}
+function changePw(){
+  const np = document.getElementById('admin-new-pw').value;
+  if(np.trim()){ S.password = np; saveState(S); alert('Password updated.'); }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderQuotes();
+renderSlots();
+renderWaitlist();
+renderTracks();
+</script>
+</body>
+</html>
